@@ -14,6 +14,19 @@ internal static class HealthElite
     public const float MaxHealthPercent = 200f;
 
     /// <summary>
+    ///     Synthetic buff id for the body part health bonus. The game has no such buff, and its
+    ///     enum ends at 128, so the next value is free for us to use.
+    /// </summary>
+    public const EBuffId MaxHealthBuffId = (EBuffId)129;
+
+    /// <summary>
+    ///     The game only builds buffs from its own <see cref="SkillManager" /> fields, so the
+    ///     body part health bonus needs its own entry to show up as a separate elite perk.
+    /// </summary>
+    public static SkillManager.BooleanBuff CreateMaxHealthBuff() =>
+        new() { Id = MaxHealthBuffId, BuffType = SkillManager.EBuffType.Elite };
+
+    /// <summary>
     ///     Configured absorption in percentage points. Returns <see langword="false" /> when
     ///     the skill is disabled or the configured value is zero.
     /// </summary>

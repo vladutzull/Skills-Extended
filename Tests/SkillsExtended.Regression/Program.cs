@@ -403,7 +403,7 @@ Run(
         var component = new HealthEffectsComponent();
         component.Item.Owner = new InventoryController
         {
-            Profile = new() { SkillsInfo = ownerSkills },
+            Profile = new InventoryProfile { SkillsInfo = ownerSkills },
         };
         Dictionary<EDamageEffectType, DamageEffectSpecification> template = new()
         {
@@ -438,7 +438,7 @@ Run(
 
         component.Item.Owner = new InventoryController
         {
-            Profile = new() { SkillsInfo = Manager() },
+            Profile = new InventoryProfile { SkillsInfo = Manager() },
         };
         var otherOwner = template;
         HealthEffectComponentPatch.Postfix(component, ref otherOwner);
@@ -446,7 +446,7 @@ Run(
         config.FirstAid.Enabled = false;
         component.Item.Owner = new InventoryController
         {
-            Profile = new() { SkillsInfo = ownerSkills },
+            Profile = new InventoryProfile { SkillsInfo = ownerSkills },
         };
         HealthEffectComponentPatch.Postfix(component, ref otherOwner);
         Check(ReferenceEquals(template, otherOwner), "disabled leaves original dictionary");

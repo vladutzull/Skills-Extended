@@ -29,7 +29,7 @@ internal static class FirstAidSpeedChecks
                 null, new object(),
                 new InventoryController { Profile = null },
                 new InventoryController(),
-                new InventoryController { Profile = new() { SkillsInfo = new SkillManager() } },
+                new InventoryController { Profile = new InventoryProfile { SkillsInfo = new SkillManager() } },
             })
             {
                 component.Item.Owner = owner;
@@ -44,7 +44,7 @@ internal static class FirstAidSpeedChecks
             ownerSkills.SkillsExtendedManager.FirstAidItemSpeedBuff.Value = 0.25f;
             component.Item.Owner = new InventoryController
             {
-                Profile = new() { SkillsInfo = ownerSkills },
+                Profile = new InventoryProfile { SkillsInfo = ownerSkills },
             };
             AssertMedical(7.5f, 2.5f, "headless treatment uses the item owner's bonus");
 

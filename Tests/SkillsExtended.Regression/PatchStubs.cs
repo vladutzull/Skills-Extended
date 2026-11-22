@@ -102,6 +102,35 @@ namespace EFT.HealthSystem
         public float ApplyDamage(EFT.EBodyPart bodyPart, float damage, EFT.Ballistics.DamageInfo damageInfo) => damage;
         public EFT.Profile.HealthInfo Store(EFT.Profile.HealthInfo health) => health;
     }
+    public class OfflineHealthController
+    {
+        public EFT.SkillManager _skills = new();
+        public EFT.InventoryLogic.InventoryController _inventory = new();
+        public Dictionary<EFT.EBodyPart, BodyPartState> BodyState { get; } = new();
+        public EFT.Profile.HealthInfo Store(EFT.Profile.HealthInfo health)
+        {
+            health ??= new EFT.Profile.HealthInfo();
+            foreach (var pair in BodyState)
+            {
+                health.BodyParts[pair.Key] = new EFT.Profile.HealthInfo.BodyPartInfo
+                {
+                    Health = new EFT.Profile.HealthInfo.ValueInfo
+                    {
+                        Current = pair.Value.Health.Current,
+                        Maximum = pair.Value.Health.Maximum,
+                        Minimum = pair.Value.Health.Minimum,
+                    },
+                };
+            }
+
+            return health;
+        }
+        public bool ApplyItem(
+            EFT.InventoryLogic.Item item,
+            EFT.NetworkPackets.OneAndList<EFT.EBodyPart> bodyParts,
+            float? amount
+        ) => true;
+    }
     public static class DamageHelper
     {
         public static EFT.EDamageType SelfInflictedDamage = EFT.EDamageType.LightBleeding;
@@ -136,13 +165,22 @@ namespace EFT.InventoryLogic
         public bool IsMedKit = true;
         public T GetItemComponent<T>() where T : class, new() => IsMedKit ? new T() : null;
     }
-    public class InventoryController { public InventoryProfile Profile = new(); }
-    public class InventoryProfile { public object SkillsInfo; }
+    public interface IInventoryProfileInfo { object SkillsInfo { get; } }
+    public class InventoryController { public IInventoryProfileInfo Profile; }
+    public class InventoryProfile : IInventoryProfileInfo { public object SkillsInfo { get; set; } }
     public class HealthEffectsComponent
     {
         public Item Item = new();
         public float UseTime { get; set; }
         public Dictionary<EDamageEffectType, JsonType.DamageEffectSpecification> DamageEffects { get; set; }
+    }
+}
+namespace EFT.NetworkPackets
+{
+    public class OneAndList<T>
+    {
+        public int Length => 1;
+        public T this[int index] => default;
     }
 }
 namespace EFT.Interactive
@@ -168,9 +206,11 @@ namespace EFT
     public enum ESkillClass { Physical }
     public class BaseSkill { public virtual void OnTrigger(SkillManager.SkillAction skillAction, float val) { } }
     public class Mastering : BaseSkill;
-    public partial class Profile
+    public partial class Profile : InventoryLogic.IInventoryProfileInfo
     {
         public object BonusController = new();
+        public object SkillsInfo { get; set; }
+        public HealthInfo Health;
         public class HealthInfo
         {
             public Dictionary<EBodyPart, BodyPartInfo> BodyParts = new();
@@ -227,8 +267,8 @@ namespace EFT
     public partial class SkillManager
     {
         public SkillsExtended.SkillsExtendedManager SkillsExtendedManager;
-        public enum EBuffType { Elite }
-        public class Buff { public EBuffId Id; public EBuffType BuffType; }
+        public enum EBuffType { Simple = 0, Elite = 1, Switching = 2, Plebian = 3 }
+        public class Buff { public EBuffId Id; public EBuffType BuffType; public bool HidenForPlayers; }
         public class FloatBuff : Buff
         {
             public float Value, PerLevelValue, MaxValue, EliteValue;

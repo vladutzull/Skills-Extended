@@ -24,46 +24,45 @@ internal class BuffDescriptionPatch : ModulePatch
     {
         if (buff.Id == EBuffId.HealthEliteAbsorbDamage)
         {
-            var hasAbsorb = HealthElite.TryGetAbsorbPercent(out var absorb);
-            var hasHealth = HealthElite.TryGetMaxHealthPercent(out var maxHealth);
-            if (!hasAbsorb && !hasHealth) return true;
+            // Absorption and body part health are separate elite perks, so this tooltip only
+            // carries the absorption value.
+            if (!HealthElite.TryGetAbsorbPercent(out var absorb)) return true;
 
             var description = buff.Id.ToString().Localized();
-            if (hasAbsorb)
-            {
-                description = Regex.Replace(
-                    description,
-                    @"\[[^\]]*\]",
-                    "[" + HealthElite.Format(absorb) + "%]"
-                );
-            }
-            description = description.Replace("[", "<color=#54c1ff>").Replace("]", "</color>");
+            var value = "[" + HealthElite.Format(absorb) + "%]";
+            description = Regex.IsMatch(description, @"\[[^\]]*\]")
+                ? Regex.Replace(description, @"\[[^\]]*\]", value)
+                : description + " " + value;
 
-            if (hasHealth)
-            {
-                description += "\n<color=#54c1ff>"
-                    + LocalizedText.Get(
-                        "SkillsExtended.HealthEliteMaxHealth",
-                        HealthElite.Format(maxHealth)
-                    )
-                    + "</color>";
-            }
+            __result = description.Replace("[", "<color=#54c1ff>").Replace("]", "</color>");
+            return false;
+        }
 
-            __result = description;
+        if (buff.Id == HealthElite.MaxHealthBuffId)
+        {
+            HealthElite.TryGetMaxHealthPercent(out var maxHealth);
+            var text = LocalizedText.Get(
+                "SkillsExtended.HealthEliteMaxHealth",
+                HealthElite.Format(maxHealth)
+            );
+
+            __result = text.Replace("[", "<color=#54c1ff>").Replace("]", "</color>");
             return false;
         }
 
         if (!NativeRepairWear.TryGetBuffField(buff.Id, out var field)) return true;
 
-        var value = NativeRepairWear.GetValue(field);
-        var text = buff.Id.ToString().Localized();
-        text = Regex.Replace(
-            text,
+        var nativeValue = NativeRepairWear.GetValue(field);
+        var nativeText = buff.Id.ToString().Localized();
+        nativeText = Regex.Replace(
+            nativeText,
             @"\[[^\]]*\]",
-            "[" + NativeRepairWear.Format(value) + "%]"
+            "[" + NativeRepairWear.Format(nativeValue) + "%]"
         );
-        text = text.Replace("[", "<color=#54c1ff>").Replace("]", "</color>");
-        __result = text.Contains("{0") ? string.Format(text, buff.ValueObj) : text;
+        nativeText = nativeText.Replace("[", "<color=#54c1ff>").Replace("]", "</color>");
+        __result = nativeText.Contains("{0")
+            ? string.Format(nativeText, buff.ValueObj)
+            : nativeText;
         return false;
     }
 }

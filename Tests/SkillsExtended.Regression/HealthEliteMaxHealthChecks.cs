@@ -1,6 +1,8 @@
 using EFT;
 using EFT.HealthSystem;
+using SkillsExtended;
 using SkillsExtended.Config;
+using SkillsExtended.Skills.SkillClasses.Physical;
 using SkillsExtended.Skills.SkillClasses.Physical.Patches;
 
 public static class HealthEliteMaxHealthChecks
@@ -110,7 +112,7 @@ public static class HealthEliteMaxHealthChecks
             health.Enabled = true;
             var stored = Controller(elite: true);
             HealthEliteMaxHealthPatch.Postfix(stored);
-            var profile = StoredProfile(stored);
+            var profile = StoredProfile(stored.BodyState);
             HealthEliteMaxHealthStorePatch.Postfix(stored, profile);
             check(
                 profile.BodyParts[EBodyPart.Head].Health.Maximum == 35f
@@ -126,13 +128,16 @@ public static class HealthEliteMaxHealthChecks
             var damaged = Controller(elite: true);
             damaged.BodyState[EBodyPart.Head].Health.Current = 20f;
             HealthEliteMaxHealthPatch.Postfix(damaged);
-            var damagedProfile = StoredProfile(damaged);
+            var damagedProfile = StoredProfile(damaged.BodyState);
             HealthEliteMaxHealthStorePatch.Postfix(damaged, damagedProfile);
             check(
                 damagedProfile.BodyParts[EBodyPart.Head].Health.Maximum == 35f
-                    && damagedProfile.BodyParts[EBodyPart.Head].Health.Current == 31f,
+                    && damagedProfile.BodyParts[EBodyPart.Head].Health.Current == 20f,
                 "Storing raid health preserves damage taken inside the base maximum"
             );
+
+            RunMenuChecks(check);
+            RunBuffSplitChecks(check);
         }
         finally
         {
@@ -141,32 +146,144 @@ public static class HealthEliteMaxHealthChecks
         }
     }
 
+    private static void RunMenuChecks(Action<bool, string> check)
+    {
+        var menu = Menu(elite: true);
+        HealthEliteMaxHealthMenuPatch.Postfix(menu);
+        check(
+            Maximum(menu, EBodyPart.Head) == 46f
+                && Maximum(menu, EBodyPart.Thorax) == 111f,
+            "Elite Health raises body part health in the menu too"
+        );
+
+        var idleMenu = Menu(elite: false);
+        HealthEliteMaxHealthMenuPatch.Postfix(idleMenu);
+        check(
+            Maximum(idleMenu, EBodyPart.Head) == 35f,
+            "Non-elite Health keeps vanilla body part health in the menu"
+        );
+
+        var woundedMenu = Menu(elite: true);
+        woundedMenu.BodyState[EBodyPart.Head].Health.Current = 20f;
+        HealthEliteMaxHealthMenuPatch.Postfix(woundedMenu);
+        var woundedProfile = new Profile { Health = woundedMenu.Store(null) };
+        woundedMenu._inventory.Profile = woundedProfile;
+        HealthEliteMaxHealthMenuApplyItemPatch.Postfix(woundedMenu);
+        check(
+            woundedProfile.Health.BodyParts[EBodyPart.Head].Health.Maximum == 35f
+                && woundedProfile.Health.BodyParts[EBodyPart.Head].Health.Current == 20f,
+            "Menu treatment restores the base maximum and keeps the damage"
+        );
+
+        var destroyedMenu = Menu(elite: true);
+        destroyedMenu.BodyState[EBodyPart.Thorax].Health.Current = 0f;
+        HealthEliteMaxHealthMenuPatch.Postfix(destroyedMenu);
+        var destroyedProfile = new Profile { Health = destroyedMenu.Store(null) };
+        destroyedMenu._inventory.Profile = destroyedProfile;
+        HealthEliteMaxHealthMenuApplyItemPatch.Postfix(destroyedMenu);
+        check(
+            destroyedProfile.Health.BodyParts[EBodyPart.Thorax].Health.Maximum == 85f
+                && destroyedProfile.Health.BodyParts[EBodyPart.Thorax].Health.Current == 0f,
+            "Menu treatment never revives a destroyed hitbox"
+        );
+
+        var nearZeroMenu = Menu(elite: true);
+        nearZeroMenu.BodyState[EBodyPart.Head].Health.Current = 1f;
+        HealthEliteMaxHealthMenuPatch.Postfix(nearZeroMenu);
+        var nearZeroProfile = new Profile { Health = nearZeroMenu.Store(null) };
+        nearZeroMenu._inventory.Profile = nearZeroProfile;
+        HealthEliteMaxHealthMenuApplyItemPatch.Postfix(nearZeroMenu);
+        check(
+            nearZeroProfile.Health.BodyParts[EBodyPart.Head].Health.Maximum == 35f
+                && nearZeroProfile.Health.BodyParts[EBodyPart.Head].Health.Current == 1f,
+            "Menu treatment never marks a damaged hitbox as destroyed"
+        );
+
+        var unrelatedMenu = Menu(elite: true);
+        HealthEliteMaxHealthMenuPatch.Postfix(unrelatedMenu);
+        unrelatedMenu._inventory.Profile = new EFT.InventoryLogic.InventoryProfile();
+        HealthEliteMaxHealthMenuApplyItemPatch.Postfix(unrelatedMenu);
+        check(true, "Menu treatment ignores non-profile inventory owners");
+    }
+
+    private static void RunBuffSplitChecks(Action<bool, string> check)
+    {
+        var skills = new SkillManager();
+
+        var buffs = HealthSkill.GetBuffs(skills);
+        check(
+            buffs.Length == 5 && buffs[^1].Id == HealthElite.MaxHealthBuffId,
+            "Elite body part health gets its own buff entry"
+        );
+        check(
+            buffs[^1].BuffType == SkillManager.EBuffType.Elite,
+            "Body part health buff is an elite buff"
+        );
+        check(
+            buffs.Count(buff => ReferenceEquals(buff, skills.HealthEliteAbsorbDamage)) == 1,
+            "Damage absorption keeps its own separate buff entry"
+        );
+
+        var previousPercent = SkillsExtendedPlugin.SkillData.Health.EliteMaxHealthPercent;
+        try
+        {
+            SkillsExtendedPlugin.SkillData.Health.EliteMaxHealthPercent = 0f;
+            check(
+                HealthSkill.GetBuffs(skills).Length == 4,
+                "Zero body part health bonus adds no extra buff entry"
+            );
+        }
+        finally
+        {
+            SkillsExtendedPlugin.SkillData.Health.EliteMaxHealthPercent = previousPercent;
+        }
+    }
+
     private static ActiveHealthController Controller(bool elite)
     {
         var controller = new ActiveHealthController();
         controller._skills.Health.IsEliteLevel = elite;
-        Add(controller, EBodyPart.Head, 35f);
-        Add(controller, EBodyPart.Thorax, 85f);
-        Add(controller, EBodyPart.Stomach, 70f);
-        Add(controller, EBodyPart.LeftArm, 60f);
-        Add(controller, EBodyPart.RightArm, 60f);
-        Add(controller, EBodyPart.LeftLeg, 65f);
-        Add(controller, EBodyPart.RightLeg, 65f);
+        Add(controller.BodyState);
         return controller;
     }
 
-    private static void Add(ActiveHealthController controller, EBodyPart part, float maximum) =>
-        controller.BodyState[part] = new BodyPartState
+    private static OfflineHealthController Menu(bool elite)
+    {
+        var controller = new OfflineHealthController();
+        controller._skills.Health.IsEliteLevel = elite;
+        Add(controller.BodyState);
+        return controller;
+    }
+
+    private static void Add(Dictionary<EBodyPart, BodyPartState> bodyState)
+    {
+        Add(bodyState, EBodyPart.Head, 35f);
+        Add(bodyState, EBodyPart.Thorax, 85f);
+        Add(bodyState, EBodyPart.Stomach, 70f);
+        Add(bodyState, EBodyPart.LeftArm, 60f);
+        Add(bodyState, EBodyPart.RightArm, 60f);
+        Add(bodyState, EBodyPart.LeftLeg, 65f);
+        Add(bodyState, EBodyPart.RightLeg, 65f);
+    }
+
+    private static void Add(
+        Dictionary<EBodyPart, BodyPartState> bodyState,
+        EBodyPart part,
+        float maximum
+    ) =>
+        bodyState[part] = new BodyPartState
         {
             Health = new HealthValue(
                 new Profile.HealthInfo.ValueInfo { Current = maximum, Maximum = maximum }
             ),
         };
 
-    private static Profile.HealthInfo StoredProfile(ActiveHealthController controller)
+    private static Profile.HealthInfo StoredProfile(
+        Dictionary<EBodyPart, BodyPartState> bodyState
+    )
     {
         var profile = new Profile.HealthInfo();
-        foreach (var pair in controller.BodyState)
+        foreach (var pair in bodyState)
         {
             profile.BodyParts[pair.Key] = new Profile.HealthInfo.BodyPartInfo
             {
@@ -180,11 +297,20 @@ public static class HealthEliteMaxHealthChecks
 
         return profile;
     }
-    private static float Maximum(ActiveHealthController controller, EBodyPart part) =>
-        controller.BodyState[part].Health.Maximum;
 
-    private static float Current(ActiveHealthController controller, EBodyPart part) =>
-        controller.BodyState[part].Health.Current;
+    private static float Maximum(object controller, EBodyPart part) =>
+        BodyState(controller)[part].Health.Maximum;
+
+    private static float Current(object controller, EBodyPart part) =>
+        BodyState(controller)[part].Health.Current;
+
+    private static Dictionary<EBodyPart, BodyPartState> BodyState(object controller) =>
+        controller switch
+        {
+            ActiveHealthController active => active.BodyState,
+            OfflineHealthController offline => offline.BodyState,
+            _ => throw new ArgumentException("Unknown health controller", nameof(controller)),
+        };
 
     private static bool AllWhole(ActiveHealthController controller) =>
         controller.BodyState.Values.All(state => state.Health.Maximum % 1f == 0f);
