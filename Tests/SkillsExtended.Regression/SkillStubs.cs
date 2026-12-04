@@ -6,6 +6,7 @@ public partial class SkillManager
 {
     public object BonusController = new();
     public SkillAction DamageTakenAction = new();
+    public Skill Endurance = new();
     public FloatBuff EnduranceBreathElite = new();
     public FloatBuff EnduranceBuffBreathTimeInc = new();
     public FloatBuff EnduranceBuffEnduranceInc = new();

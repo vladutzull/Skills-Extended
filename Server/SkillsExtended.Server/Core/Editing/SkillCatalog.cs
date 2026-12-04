@@ -325,6 +325,7 @@ public static class SkillCatalog
         ["SkillBonus"] = "Skill Bonus Cap Increase Per Level",
         ["SkillShareEnabled"] = "Share weapon XP",
         ["SkillShareXpRatio"] = "Shared weapon XP ratio",
+        ["StaminaRestorationPerLevel"] = "Stamina regeneration per level",
         ["StressPainPerLevel"] = "Pain Shock Chance Reduction Per Level",
         ["StressTremorPerLevel"] = "Tremor Reduction Per Level",
         ["SweetSpotRangeBase"] = "Base sweet spot half-angle (degrees)",

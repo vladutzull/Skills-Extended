@@ -709,7 +709,8 @@
         "BuffJumpCostRedMax": 30,
         "BuffBreathTimeIncMax": 100,
         "BuffRestorationMax": 50,
-        "BuffRestorationElite": 75
+        "BuffRestorationElite": 75,
+        "StaminaRestorationPerLevel": 1
     },
     "Strength": {
       "Enabled": true, 

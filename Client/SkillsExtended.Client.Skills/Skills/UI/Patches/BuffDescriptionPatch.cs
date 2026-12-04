@@ -11,8 +11,8 @@ namespace SkillsExtended.Skills.UI.Patches;
 
 /// <summary>
 ///     Shows the configured values in buff descriptions that the game stores without a
-///     numeric placeholder: the elite repair-wear chance, the Health damage absorption and
-///     the Health body part health bonus.
+///     numeric placeholder: the elite repair-wear chance, the Health damage absorption, the
+///     Health body part health bonus and the Endurance stamina regeneration bonus.
 /// </summary>
 internal class BuffDescriptionPatch : ModulePatch
 {
@@ -44,6 +44,17 @@ internal class BuffDescriptionPatch : ModulePatch
             var text = LocalizedText.Get(
                 "SkillsExtended.HealthEliteMaxHealth",
                 HealthElite.Format(maxHealth)
+            );
+
+            __result = text.Replace("[", "<color=#54c1ff>").Replace("]", "</color>");
+            return false;
+        }
+
+        if (buff.Id == EnduranceStaminaRegeneration.BuffId)
+        {
+            var text = LocalizedText.Get(
+                "SkillsExtended.EnduranceStaminaRegeneration",
+                buff.ValueObj
             );
 
             __result = text.Replace("[", "<color=#54c1ff>").Replace("]", "</color>");

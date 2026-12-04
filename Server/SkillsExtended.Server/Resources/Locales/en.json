@@ -635,5 +635,6 @@
     "SkillsExtended.DoorState.Open": "Open",
     "SkillsExtended.DoorState.Interacting": "Interacting",
     "SkillsExtended.DoorState.Breaching": "Breaching",
-    "SkillsExtended.HealthEliteMaxHealth": "Body part health +{0}%"
+    "SkillsExtended.HealthEliteMaxHealth": "Body part health +{0}%",
+    "SkillsExtended.EnduranceStaminaRegeneration": "Increases stamina regeneration by [{0:0.#%}]"
 }

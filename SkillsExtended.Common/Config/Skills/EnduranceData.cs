@@ -12,4 +12,5 @@ public class EnduranceData
     public float BuffBreathTimeIncMax { get; set; }
     public float BuffRestorationMax { get; set; }
     public float BuffRestorationElite { get; set; }
+    public float StaminaRestorationPerLevel { get; set; } = 1f;
 }

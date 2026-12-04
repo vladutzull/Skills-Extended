@@ -195,6 +195,11 @@ namespace EFT.Interactive
         public void PlaySound() { }
     }
 }
+public class Physical
+{
+    public EFT.Player _player = new();
+    public float BaseStaminaRestorationFunc(float baseValue) => baseValue;
+}
 namespace EFT
 {
     public static class FloatExtensions { public static bool ApproxEquals(this float a, float b) => Math.Abs(a - b) < 0.00001f; }
@@ -224,9 +229,11 @@ namespace EFT
     {
         public ESkillId Id;
         public bool IsEliteLevel;
+        public int Level;
+        public SkillManager.Buff[] Buffs = [];
         public SkillManager SkillManager;
         public Skill() { }
-        public Skill(SkillManager manager, ESkillId id, ESkillClass cls, SkillManager.SkillAction[] actions, SkillManager.Buff[] buffs) { Id = id; }
+        public Skill(SkillManager manager, ESkillId id, ESkillClass cls, SkillManager.SkillAction[] actions, SkillManager.Buff[] buffs) { Id = id; Buffs = buffs; }
     }
     public class Player
     {

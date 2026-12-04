@@ -1,4 +1,5 @@
-﻿using EFT;
+﻿using System.Collections.Generic;
+using EFT;
 using SkillsExtended.Config.Skills;
 using SkillsExtended.Extensions;
 
@@ -28,8 +29,8 @@ public class EnduranceSkill(SkillManager skillManager)
 
     internal static SkillManager.Buff[] GetBuffs(SkillManager skillManager)
     {
-        return
-        [
+        var buffs = new List<SkillManager.Buff>
+        {
             skillManager
                 .EnduranceBuffEnduranceInc.Max(Data.BuffEnduranceIncMax.NormalizeToPercentage())
                 .Elite(Data.BuffEnduranceIncElite.NormalizeToPercentage()),
@@ -46,7 +47,14 @@ public class EnduranceSkill(SkillManager skillManager)
                 .EnduranceBuffRestoration.Max(Data.BuffRestorationMax.NormalizeToPercentage())
                 .Elite(Data.BuffRestorationElite.NormalizeToPercentage()),
             skillManager.EnduranceBreathElite.PerLevel(0f).Elite(1f),
-        ];
+        };
+
+        // Stamina regeneration is its own normal perk, so it gets a separate buff entry
+        // instead of changing the breath recovery tooltip.
+        if (EnduranceStaminaRegeneration.TryGetPerLevel(out var perLevel))
+            buffs.Add(EnduranceStaminaRegeneration.CreateBuff(perLevel));
+
+        return buffs.ToArray();
     }
 
     private class EnduranceActions(SkillManager skillManager)
