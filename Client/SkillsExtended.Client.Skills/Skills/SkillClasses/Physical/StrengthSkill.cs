@@ -1,5 +1,4 @@
-﻿using System.Collections.Generic;
-using EFT;
+﻿using EFT;
 using SkillsExtended.Config.Skills;
 using SkillsExtended.Extensions;
 using UnityEngine;
@@ -33,8 +32,8 @@ public class StrengthSkill(SkillManager skillManager)
 
     internal static SkillManager.Buff[] GetBuffs(SkillManager skillManager)
     {
-        var buffs = new List<SkillManager.Buff>
-        {
+        return
+        [
             skillManager.StrengthBuffJumpHeightInc.Max(
                 Data.BuffJumpHeightIncMax.NormalizeToPercentage()
             ),
@@ -43,6 +42,9 @@ public class StrengthSkill(SkillManager skillManager)
             ),
             skillManager.StrengthBuffMeleePowerInc.Max(
                 Data.BuffMeleePowerIncMax.NormalizeToPercentage()
+            ),
+            skillManager.StrengthBuffSprintSpeedInc.Max(
+                Data.BuffSprintSpeedIncMax.NormalizeToPercentage()
             ),
             skillManager.StrengthBuffThrowDistanceInc.Max(
                 Data.BuffThrowDistanceIncMax.NormalizeToPercentage()
@@ -59,16 +61,7 @@ public class StrengthSkill(SkillManager skillManager)
                 Data.ColliderSpeedBuffMax.NormalizeToPercentage()
             ),
             skillManager.SkillsExtendedManager.StrengthBushSpeedIncBuffElite,
-        };
-
-        // The native sprint buff merges movement and sprint into one tooltip. Give each
-        // effect its own normal perk so both stay visible and can be tuned separately.
-        if (StrengthSpeedBonuses.TryGetMovementMax(out var movementMax))
-            buffs.Add(StrengthSpeedBonuses.CreateMovementBuff(movementMax));
-        if (StrengthSpeedBonuses.TryGetSprintMax(out var sprintMax))
-            buffs.Add(StrengthSpeedBonuses.CreateSprintBuff(sprintMax));
-
-        return buffs.ToArray();
+        ];
     }
 
     private class StrengthActions(SkillManager skillManager)

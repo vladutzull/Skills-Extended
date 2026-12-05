@@ -12,8 +12,7 @@ namespace SkillsExtended.Skills.UI.Patches;
 /// <summary>
 ///     Shows the configured values in buff descriptions that the game stores without a
 ///     numeric placeholder: the elite repair-wear chance, the Health damage absorption, the
-///     Health body part health bonus, the Endurance stamina regeneration bonus and the two
-///     Strength speed bonuses.
+///     Health body part health bonus and the Endurance stamina regeneration bonus.
 /// </summary>
 internal class BuffDescriptionPatch : ModulePatch
 {
@@ -56,34 +55,6 @@ internal class BuffDescriptionPatch : ModulePatch
             var text = LocalizedText.Get(
                 "SkillsExtended.EnduranceStaminaRegeneration",
                 buff.ValueObj
-            );
-
-            __result = text.Replace("[", "<color=#54c1ff>").Replace("]", "</color>");
-            return false;
-        }
-
-        if (buff.Id == StrengthSpeedBonuses.MovementBuffId)
-        {
-            StrengthSpeedBonuses.TryGetMovementMax(out var movementMax);
-            var text = LocalizedText.Get(
-                "SkillsExtended.StrengthMovementSpeed",
-                buff.ValueObj,
-                StrengthSpeedBonuses.PerLevelPercent(movementMax),
-                movementMax
-            );
-
-            __result = text.Replace("[", "<color=#54c1ff>").Replace("]", "</color>");
-            return false;
-        }
-
-        if (buff.Id == StrengthSpeedBonuses.SprintBuffId)
-        {
-            StrengthSpeedBonuses.TryGetSprintMax(out var sprintMax);
-            var text = LocalizedText.Get(
-                "SkillsExtended.StrengthSprintSpeed",
-                buff.ValueObj,
-                StrengthSpeedBonuses.PerLevelPercent(sprintMax),
-                sprintMax
             );
 
             __result = text.Replace("[", "<color=#54c1ff>").Replace("]", "</color>");

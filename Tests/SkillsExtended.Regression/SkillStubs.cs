@@ -46,7 +46,6 @@ public partial class SkillManager
     public FloatBuff StrengthBuffMeleePowerInc = new();
     public FloatBuff StrengthBuffSprintSpeedInc = new();
     public FloatBuff StrengthBuffThrowDistanceInc = new();
-    public Skill Strength = new();
     public FloatBuff StressBerserk = new();
     public FloatBuff StressPain = new();
     public FloatBuff StressTremor = new();

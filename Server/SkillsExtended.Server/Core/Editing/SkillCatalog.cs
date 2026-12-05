@@ -282,7 +282,6 @@ public static class SkillCatalog
         ["BuffMeleeCritsEliteBonus"] = "Melee critical chance elite bonus",
         ["BuffMeleeCritsPerLevel"] = "Melee Crits Per Level",
         ["BuffMeleePowerIncMax"] = "Melee power bonus at maximum level",
-        ["BuffMovementSpeedIncMax"] = "Movement speed bonus at maximum level",
         ["BuffRestorationElite"] = "Breath recovery elite bonus",
         ["BuffRestorationMax"] = "Breath recovery bonus at maximum level",
         ["BuffSprintSpeedIncMax"] = "Sprint speed bonus at maximum level",
