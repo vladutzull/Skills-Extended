@@ -257,6 +257,8 @@ namespace EFT
     {
         public Player _player;
         public object CurrentState;
+        public float MaxSpeed => 0f;
+        public float SprintingSpeed => 0f;
         public float CovertMovementVolume => 0.8f;
         public float StateSpeedLimit = 1f;
         public float? SwampLimit;

@@ -636,5 +636,7 @@
     "SkillsExtended.DoorState.Interacting": "Interacting",
     "SkillsExtended.DoorState.Breaching": "Breaching",
     "SkillsExtended.HealthEliteMaxHealth": "Body part health +{0}%",
-    "SkillsExtended.EnduranceStaminaRegeneration": "Increases stamina regeneration by [{0:0.#%}]"
+    "SkillsExtended.EnduranceStaminaRegeneration": "Increases stamina regeneration by [{0:0.#%}]",
+    "SkillsExtended.StrengthMovementSpeed": "Increases movement speed by [{0:0.#%}] ({1:0.##}% per level, up to +{2:0.#}% at Elite Level)",
+    "SkillsExtended.StrengthSprintSpeed": "Increases sprint speed by [{0:0.#%}] ({1:0.##}% per level, up to +{2:0.#}% at Elite Level)"
 }
