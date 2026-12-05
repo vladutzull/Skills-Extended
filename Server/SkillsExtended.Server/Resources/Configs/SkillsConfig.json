@@ -718,6 +718,7 @@
       "BuffJumpHeightIncMax": 20,
       "BuffLiftWeightIncMax": 30,
       "BuffMeleePowerIncMax": 30,
+      "BuffMovementSpeedIncMax": 20,
       "BuffSprintSpeedIncMax": 20,
       "BuffThrowDistanceIncMax": 20,
       "BuffAimFatigueMax": 20,
