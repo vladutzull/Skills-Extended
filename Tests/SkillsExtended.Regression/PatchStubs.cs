@@ -57,6 +57,42 @@ namespace UnityEngine
         public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);
         public static int CeilToInt(float value) => (int)Math.Ceiling(value);
     }
+    public struct Vector3
+    {
+        public float x, y, z;
+        public Vector3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
+    }
+}
+namespace EFT
+{
+    public enum EPlayerState
+    {
+        Idle = 1,
+        ProneIdle = 2,
+        ProneMove = 3,
+        Run = 4,
+        Sprint = 5,
+        Jump = 6,
+        FallDown = 7,
+        Transition = 8,
+        Sidestep = 15,
+    }
+    public class BaseMovementState
+    {
+        public EPlayerState Name;
+    }
+    public interface ICharacterController
+    {
+        float SpeedLimit { get; set; }
+    }
+    public class TestCharacterController : ICharacterController
+    {
+        public float SpeedLimit { get; set; }
+    }
+    public class SpeedLimiter
+    {
+        public float Speed;
+    }
 }
 namespace SkillsExtended
 {
@@ -247,7 +283,7 @@ namespace EFT
         public SkillManager Skills = new();
         public void ExecuteSkill(Action action) => action();
     }
-    public class ProneMovePlayerState;
+    public class ProneMovePlayerState : BaseMovementState;
     public class ObstacleCollider
     {
         public EPhysicalCondition ConditionsMask;
@@ -256,7 +292,10 @@ namespace EFT
     public class MovementContext
     {
         public Player _player;
-        public object CurrentState;
+        public BaseMovementState CurrentState;
+        public Func<ICharacterController> _characterControllerGetter;
+        public SpeedLimiter _speedLimiter;
+        public ICharacterController CharacterController => _characterControllerGetter?.Invoke();
         public float MaxSpeed => 0f;
         public float SprintingSpeed => 0f;
         public float CovertMovementVolume => 0.8f;
@@ -267,6 +306,9 @@ namespace EFT
         public List<ObstacleCollider> _enteredObstacles = [];
         public void ClampSpeed() { }
         public void RefreshObstacleRestrictions() { }
+        public void ApplyMotion(UnityEngine.Vector3 motion, float deltaTime) { }
+        public void UpdateCharacterControllerSpeedLimit() { }
+        public void OnSpeedLimiterSpeedChanged(float maxSpeed) { }
         public bool PhysicalConditionIs(EPhysicalCondition condition) => (Conditions & condition) != 0;
         public void SetPhysicalCondition(EPhysicalCondition condition, bool value) => Conditions = value ? Conditions | condition : Conditions & ~condition;
         public void EnableSprint(bool value) => Sprint = value;

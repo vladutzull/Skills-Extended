@@ -101,6 +101,15 @@ public static class NativeSkillChecks
         check(maxHealth is { Unit: "%", Group: "Elite bonuses", Maximum: 200 }
             && Math.Abs(snapshot.Skills.Health.EliteMaxHealthPercent - 30f) < .00001f,
             "Health body part bonus is an elite percentage defaulting to 30 and capped at 200");
+        var movementSpeed = SkillCatalog.Fields["Strength"].Single(f => f.Key == "BuffMovementSpeedIncMax");
+        var sprintSpeed = SkillCatalog.Fields["Strength"].Single(f => f.Key == "BuffSprintSpeedIncMax");
+        check(movementSpeed is { Label: "Movement speed bonus per level", Unit: "%", DisplayDivisor: 50 }
+            && sprintSpeed is { Label: "Sprint speed bonus per level", Unit: "%", DisplayDivisor: 50 }
+            && Math.Abs(movementSpeed.ToDisplayValue(20) - .4) < .00001
+            && Math.Abs(movementSpeed.ToStoredValue(.4) - 20) < .00001,
+            "Strength speed settings display the per-level percentage and save the elite cap");
+        check(movementSpeed.Help.Contains("per skill level") && movementSpeed.Help.Contains("50 times"),
+            "Strength speed fields explain the per-level rate and the elite cap");
         var directory = Path.Combine(Path.GetTempPath(), "skills-native-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try

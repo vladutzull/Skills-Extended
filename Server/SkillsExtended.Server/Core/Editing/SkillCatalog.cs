@@ -26,12 +26,24 @@ public record SettingDefinition(
     string Label,
     string Unit,
     string Group,
-    double? Maximum
+    double? Maximum,
+    double DisplayDivisor = 1
 )
 {
     public string Key => Property.Name;
     public bool IsBoolean => Property.PropertyType == typeof(bool);
     public bool IsInteger => Property.PropertyType == typeof(int);
+
+    /// <summary>
+    ///     Converts the saved value to the value shown in the editor. Strength stores its
+    ///     speed bonuses at the elite cap, so a divisor of 50 displays the per-level rate.
+    /// </summary>
+    public double ToDisplayValue(double stored) => stored / DisplayDivisor;
+
+    /// <summary>
+    ///     Converts an edited display value back to the saved value.
+    /// </summary>
+    public double ToStoredValue(double displayed) => displayed * DisplayDivisor;
     public string Help =>
         IsBoolean
             ? (
@@ -44,6 +56,8 @@ public record SettingDefinition(
                     : "Changes are applied after saving and restarting the game client."
             )
         : Unit == "ratio" ? "A fraction from 0 to 1. For example, 0.15 means 15%."
+        : Key is "BuffMovementSpeedIncMax" or "BuffSprintSpeedIncMax"
+            ? "Percentage points gained per skill level. The elite cap is 50 times this value."
         : Unit == "%" ? "Percentage points: 0.5 means 0.5%, not 50%."
         : "Enter a nonnegative value. Existing precision is preserved.";
 
@@ -89,6 +103,8 @@ public record SettingDefinition(
 
 public static class SkillCatalog
 {
+    private const double StrengthLevelsToMaximum = 50d;
+
     public static readonly IReadOnlyList<SkillDefinition> All =
     [
         new(
@@ -282,10 +298,10 @@ public static class SkillCatalog
         ["BuffMeleeCritsEliteBonus"] = "Melee critical chance elite bonus",
         ["BuffMeleeCritsPerLevel"] = "Melee Crits Per Level",
         ["BuffMeleePowerIncMax"] = "Melee power bonus at maximum level",
-        ["BuffMovementSpeedIncMax"] = "Movement speed bonus at maximum level",
+        ["BuffMovementSpeedIncMax"] = "Movement speed bonus per level",
         ["BuffRestorationElite"] = "Breath recovery elite bonus",
         ["BuffRestorationMax"] = "Breath recovery bonus at maximum level",
-        ["BuffSprintSpeedIncMax"] = "Sprint speed bonus at maximum level",
+        ["BuffSprintSpeedIncMax"] = "Sprint speed bonus per level",
         ["BuffSurviobilityIncPerLevel"] = "Limb Loss Death Chance Reduction Per Level",
         ["BuffThrowDistanceIncMax"] = "Throw distance bonus at maximum level",
         ["ColliderSpeedBuffMax"] = "Bush and swamp movement bonus at maximum level",
@@ -416,7 +432,10 @@ public static class SkillCatalog
             ratio ? 1
                 : chance ? 100
                 : key == "EliteMaxHealthPercent" ? 200
-                : null
+                : null,
+            key is "BuffMovementSpeedIncMax" or "BuffSprintSpeedIncMax"
+                ? StrengthLevelsToMaximum
+                : 1
         );
     }
 }

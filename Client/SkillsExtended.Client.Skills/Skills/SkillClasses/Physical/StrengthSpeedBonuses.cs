@@ -71,6 +71,36 @@ internal static class StrengthSpeedBonuses
     public static bool TryGetSprintBonus(SkillManager skills, out float bonus) =>
         TryGetBonus(skills, SprintBuffId, out bonus) && TryGetSprintMax(out _);
 
+    /// <summary>
+    ///     Multiplier for the root motion of the local player while sprinting. Sprint is the
+    ///     only state that uses the sprint perk, and remote actors keep the vanilla motion.
+    /// </summary>
+    public static bool TryGetSprintMotionScale(Player player, EPlayerState state, out float scale)
+    {
+        scale = 1f;
+        if (player == null || !player.IsYourPlayer) return false;
+        if (state != EPlayerState.Sprint) return false;
+        if (!TryGetSprintBonus(player.Skills, out var bonus)) return false;
+
+        scale = 1f + bonus;
+        return true;
+    }
+
+    /// <summary>
+    ///     Real sprint speed cap after the configured bonus. Sprint is the only state that
+    ///     uses the sprint perk, and remote actors keep the vanilla cap.
+    /// </summary>
+    public static bool TryGetSprintCap(float baseSpeed, Player player, EPlayerState state, out float speed)
+    {
+        speed = baseSpeed;
+        if (baseSpeed <= 0f || player == null || !player.IsYourPlayer) return false;
+        if (state != EPlayerState.Sprint) return false;
+        if (!TryGetSprintBonus(player.Skills, out var bonus)) return false;
+
+        speed = baseSpeed * (1f + bonus);
+        return true;
+    }
+
     private static bool TryGetMax(Func<StrengthData, float> selector, out float percent)
     {
         var strength = SkillsExtendedPlugin.SkillData?.Strength;

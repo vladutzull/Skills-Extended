@@ -44,10 +44,15 @@ else
     private object Data => SkillCatalog.All.Single(s => s.Key == SkillKey).Data(Session.Skills);
     private string Id => SkillKey + "." + Field.Key;
     private string Text =>
-        Session.Inputs.GetValueOrDefault(
-            Id,
-            Convert.ToString(Field.Property.GetValue(Data), CultureInfo.CurrentCulture) ?? ""
-        );
+        Session.Inputs.GetValueOrDefault(Id, Format(Field.Property.GetValue(Data)));
+
+    private string Format(object? value) =>
+        value is float stored && Field.DisplayDivisor != 1
+            ? Convert.ToString(
+                (float)Field.ToDisplayValue(stored),
+                CultureInfo.CurrentCulture
+            ) ?? ""
+            : Convert.ToString(value, CultureInfo.CurrentCulture) ?? "";
     private string? Error => Session.InputErrors.GetValueOrDefault(Id);
 
     private void Toggle(ChangeEventArgs e)
@@ -63,6 +68,8 @@ else
         var error = Field.Parse(text, out var parsed);
         if (error is null)
         {
+            if (parsed is float displayed && Field.DisplayDivisor != 1)
+                parsed = (float)Field.ToStoredValue(displayed);
             Field.Property.SetValue(Data, parsed);
             Session.InputErrors.Remove(Id);
         }

@@ -27,8 +27,11 @@ internal class StrengthSpeedBonusBuffIconPatch : ModulePatch
             : null;
         if (icon is null) return true;
 
-        __result = EFTHardSettings
+        var sprite = EFTHardSettings
             .Instance?.StaticIcons?.BuffIdSprites?.GetValueOrDefault(icon.Value);
+        if (sprite is null) return true;
+
+        __result = sprite;
         return false;
     }
 }

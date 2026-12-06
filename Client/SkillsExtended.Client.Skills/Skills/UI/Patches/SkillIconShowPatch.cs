@@ -15,6 +15,7 @@ namespace SkillsExtended.Skills.UI.Patches;
 public class SkillIconShowPatch : ModulePatch
 {
     private static GameObject rootObject;
+    private static bool _bundleUnavailable;
     private static Dictionary<EBuffId, Sprite> _buffSprites = new() { };
     private static Sprite _hackingSprite;
     private static bool _hackingIconLoaded;
@@ -42,10 +43,13 @@ public class SkillIconShowPatch : ModulePatch
             return;
         }
 
-        if (rootObject is null)
+        if (rootObject is null && !_bundleUnavailable)
         {
             LoadBundle();
         }
+
+        if (rootObject is null)
+            return;
 
         try
         {
@@ -56,8 +60,8 @@ public class SkillIconShowPatch : ModulePatch
         }
         catch (Exception e)
         {
-            Console.WriteLine(e);
-            throw;
+            // One missing icon must never abort the whole skills list.
+            SkillsExtendedPlugin.Log.LogError("Could not apply the skill icon fallback: " + e);
         }
     }
 
@@ -99,9 +103,22 @@ public class SkillIconShowPatch : ModulePatch
 
     private static void LoadBundle()
     {
-        var directory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-        var fullPath = Path.Combine(directory, "bundles", "skill_images.bundle");
-        var assetBundle = AssetBundle.LoadFromFile(fullPath);
-        rootObject = (GameObject)assetBundle.LoadAssetWithSubAssets("skill_images").First();
+        try
+        {
+            var directory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+            var fullPath = Path.Combine(directory, "bundles", "skill_images.bundle");
+            var assetBundle = AssetBundle.LoadFromFile(fullPath);
+            if (assetBundle is null)
+                throw new InvalidDataException($"Could not load {fullPath}");
+
+            rootObject = (GameObject)assetBundle.LoadAssetWithSubAssets("skill_images").First();
+        }
+        catch (Exception e)
+        {
+            _bundleUnavailable = true;
+            SkillsExtendedPlugin.Log.LogError(
+                "Could not load the skill icon bundle; keeping native skill icons: " + e
+            );
+        }
     }
 }

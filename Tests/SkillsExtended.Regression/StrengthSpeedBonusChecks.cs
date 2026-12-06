@@ -4,6 +4,7 @@ using SkillsExtended.Config;
 using SkillsExtended.Config.Skills;
 using SkillsExtended.Skills.SkillClasses.Physical;
 using SkillsExtended.Skills.Strength.Patches;
+using UnityEngine;
 
 public static class StrengthSpeedBonusChecks
 {
@@ -96,12 +97,119 @@ public static class StrengthSpeedBonusChecks
                 "A twenty percent movement bonus multiplies walk speed by 1.2"
             );
 
-            var sprintSpeed = 5f;
-            StrengthSprintSpeedPatch.Postfix(context, context._player, ref sprintSpeed);
+            context.CurrentState = new BaseMovementState { Name = EPlayerState.Sprint };
+            var motion = new Vector3(5f, 0f, 5f);
+            StrengthSprintMotionPatch.Prefix(context, context._player, ref motion);
             check(
-                Math.Abs(sprintSpeed - 6f) < 0.0001f,
-                "A twenty percent sprint bonus multiplies sprint speed by 1.2"
+                Math.Abs(motion.x - 6f) < 0.0001f && Math.Abs(motion.z - 6f) < 0.0001f,
+                "A twenty percent sprint bonus multiplies sprint motion by 1.2"
             );
+
+            check(
+                StrengthSpeedBonuses.TryGetSprintCap(
+                    7.9f,
+                    context._player,
+                    EPlayerState.Sprint,
+                    out var sprintCap
+                )
+                    && Math.Abs(sprintCap - 9.48f) < 0.0001f,
+                "A twenty percent sprint bonus raises the sprint speed cap by 1.2"
+            );
+            check(
+                !StrengthSpeedBonuses.TryGetSprintCap(
+                    7.9f,
+                    context._player,
+                    EPlayerState.Run,
+                    out var runCap
+                )
+                    && Math.Abs(runCap - 7.9f) < 0.0001f,
+                "The sprint speed cap only applies while sprinting"
+            );
+
+            context._player.IsYourPlayer = false;
+            check(
+                !StrengthSpeedBonuses.TryGetSprintCap(
+                    7.9f,
+                    context._player,
+                    EPlayerState.Sprint,
+                    out var remoteCap
+                )
+                    && Math.Abs(remoteCap - 7.9f) < 0.0001f,
+                "Remote actors keep the vanilla sprint speed cap"
+            );
+            context._player.IsYourPlayer = true;
+
+            strength.Enabled = false;
+            check(
+                !StrengthSpeedBonuses.TryGetSprintCap(
+                    7.9f,
+                    context._player,
+                    EPlayerState.Sprint,
+                    out var disabledCap
+                )
+                    && Math.Abs(disabledCap - 7.9f) < 0.0001f,
+                "Disabled Strength keeps the vanilla sprint speed cap"
+            );
+            strength.Enabled = true;
+
+            check(
+                !StrengthSpeedBonuses.TryGetSprintCap(
+                    0f,
+                    context._player,
+                    EPlayerState.Sprint,
+                    out var zeroCap
+                )
+                    && zeroCap == 0f,
+                "Zero sprint speed stays zero"
+            );
+
+            var controller = new TestCharacterController { SpeedLimit = 3.6f };
+            var limiter = new SpeedLimiter { Speed = 7.9f };
+            context.CurrentState = new BaseMovementState { Name = EPlayerState.Sprint };
+            context._characterControllerGetter = () => controller;
+            StrengthSprintCap.Apply(context, context._player, limiter);
+            check(
+                Math.Abs(controller.SpeedLimit - 9.48f) < 0.0001f,
+                "The sprint cap patch raises the real character controller limit"
+            );
+            StrengthSprintCap.Apply(context, context._player, limiter);
+            check(
+                Math.Abs(controller.SpeedLimit - 9.48f) < 0.0001f,
+                "Applying the sprint cap twice does not stack"
+            );
+
+            controller.SpeedLimit = 3.6f;
+            context.CurrentState = new BaseMovementState { Name = EPlayerState.Run };
+            StrengthSprintCap.Apply(context, context._player, limiter);
+            check(
+                Math.Abs(controller.SpeedLimit - 3.6f) < 0.0001f,
+                "The sprint cap patch leaves the run limit alone"
+            );
+
+            context.CurrentState = new BaseMovementState { Name = EPlayerState.Sprint };
+            context._player.IsYourPlayer = false;
+            StrengthSprintCap.Apply(context, context._player, limiter);
+            check(
+                Math.Abs(controller.SpeedLimit - 3.6f) < 0.0001f,
+                "Remote actors keep the vanilla character controller limit"
+            );
+            context._player.IsYourPlayer = true;
+
+            context._characterControllerGetter = null;
+            StrengthSprintCap.Apply(context, context._player, limiter);
+            check(
+                controller.SpeedLimit == 3.6f,
+                "A missing character controller is ignored"
+            );
+            context._characterControllerGetter = () => controller;
+
+            limiter.Speed = 0f;
+            StrengthSprintCap.Apply(context, context._player, limiter);
+            check(
+                controller.SpeedLimit == 3.6f,
+                "A zero limiter speed does not raise the character controller limit"
+            );
+            limiter.Speed = 7.9f;
 
             skills.Strength.Buffs =
             [
@@ -111,11 +219,12 @@ public static class StrengthSpeedBonusChecks
                     Value = 0.2f,
                 },
             ];
-            sprintSpeed = 5f;
-            StrengthSprintSpeedPatch.Postfix(context, context._player, ref sprintSpeed);
+            context.CurrentState = new BaseMovementState { Name = EPlayerState.Sprint };
+            motion = new Vector3(5f, 0f, 5f);
+            StrengthSprintMotionPatch.Prefix(context, context._player, ref motion);
             check(
-                Math.Abs(sprintSpeed - 5f) < 0.0001f,
-                "The movement bonus leaves sprint speed alone"
+                Math.Abs(motion.x - 5f) < 0.0001f && Math.Abs(motion.z - 5f) < 0.0001f,
+                "The movement bonus leaves sprint motion alone"
             );
 
             skills.Strength.Buffs =
@@ -132,6 +241,40 @@ public static class StrengthSpeedBonusChecks
                 Math.Abs(movementSpeed - 5f) < 0.0001f,
                 "The sprint bonus leaves movement speed alone"
             );
+
+            context._player.IsYourPlayer = false;
+            motion = new Vector3(5f, 0f, 5f);
+            StrengthSprintMotionPatch.Prefix(context, context._player, ref motion);
+            check(
+                Math.Abs(motion.x - 5f) < 0.0001f && Math.Abs(motion.z - 5f) < 0.0001f,
+                "Remote actors keep vanilla sprint motion"
+            );
+            context._player.IsYourPlayer = true;
+
+            strength.Enabled = false;
+            motion = new Vector3(5f, 0f, 5f);
+            StrengthSprintMotionPatch.Prefix(context, context._player, ref motion);
+            check(
+                Math.Abs(motion.x - 5f) < 0.0001f && Math.Abs(motion.z - 5f) < 0.0001f,
+                "Disabled Strength keeps vanilla sprint motion"
+            );
+            strength.Enabled = true;
+
+            motion = new Vector3(0f, 0f, 0f);
+            StrengthSprintMotionPatch.Prefix(context, context._player, ref motion);
+            check(
+                motion.x == 0f && motion.z == 0f,
+                "Zero sprint motion stays zero"
+            );
+
+            context.CurrentState = new BaseMovementState { Name = EPlayerState.Run };
+            motion = new Vector3(5f, 0f, 5f);
+            StrengthSprintMotionPatch.Prefix(context, context._player, ref motion);
+            check(
+                Math.Abs(motion.x - 5f) < 0.0001f && Math.Abs(motion.z - 5f) < 0.0001f,
+                "The sprint bonus only scales sprint motion"
+            );
+            context.CurrentState = new BaseMovementState { Name = EPlayerState.Sprint };
 
             skills.Strength.Buffs =
             [
